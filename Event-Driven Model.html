@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RMS Event-Driven Model</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 15px 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 100;
+        }
+
+        .header h1 {
+            color: #1e293b;
+            font-size: 22px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .btn:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .info-text {
+            color: #64748b;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        canvas {
+            cursor: grab;
+            display: block;
+        }
+
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        .legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.97);
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            font-size: 12px;
+            max-width: 280px;
+        }
+
+        .legend h3 {
+            margin-bottom: 12px;
+            color: #1e293b;
+            font-size: 14px;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            border: 2px solid #475569;
+            flex-shrink: 0;
+        }
+
+        .legend-text {
+            color: #475569;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(15, 23, 42, 0.95);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 1000;
+            max-width: 280px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            line-height: 1.5;
+        }
+
+        .tooltip strong {
+            display: block;
+            margin-bottom: 6px;
+            color: #60a5fa;
+            font-size: 13px;
+        }
+
+        .requirements-box {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.97);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            font-size: 11px;
+            max-width: 350px;
+        }
+
+        .requirements-box h4 {
+            color: #1e293b;
+            font-size: 12px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .requirements-box ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .requirements-box li {
+            color: #64748b;
+            margin: 4px 0;
+            padding-left: 12px;
+            position: relative;
+        }
+
+        .requirements-box li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ Restaurant Management System - Event-Driven State Diagram</h1>
+            <p>Based on Waterfall SDLC Model | Comprehensive SRS Implementation</p>
+            <div class="controls">
+                <button class="btn" onclick="zoomIn()">🔍 Zoom In</button>
+                <button class="btn" onclick="zoomOut()">🔍 Zoom Out</button>
+                <button class="btn" onclick="resetView()">↻ Reset View</button>
+                <span class="info-text">💡 Drag to pan | Scroll to zoom | Hover for details</span>
+            </div>
+        </div>
+        <div class="canvas-container">
+            <canvas id="diagram"></canvas>
+            <div class="legend">
+                <h3>State Categories</h3>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4ade80;"></div>
+                    <span class="legend-text">User-Facing States (Customers & Staff)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #60a5fa;"></div>
+                    <span class="legend-text">System Processing States</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fb923c;"></div>
+                    <span class="legend-text">Notification System States</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #a78bfa;"></div>
+                    <span class="legend-text">Database Operations</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f472b6;"></div>
+                    <span class="legend-text">Kitchen Interface States</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fbbf24;"></div>
+                    <span class="legend-text">Admin/Reporting States</span>
+                </div>
+            </div>
+            <div class="requirements-box">
+                <h4>📋 Key Functional Requirements</h4>
+                <ul>
+                    <li>FR1-FR4: Real-time table reservation with notifications</li>
+                    <li>FR5-FR8: Dynamic menu management & customer viewing</li>
+                    <li>FR9-FR12: Order tracking with kitchen integration</li>
+                    <li>FR13-FR16: Automated billing with multiple payment methods</li>
+                    <li>FR17-FR20: Analytics & customizable dashboards</li>
+                </ul>
+            </div>
+            <div class="tooltip" id="tooltip"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('diagram');
+        const ctx = canvas.getContext('2d');
+        const tooltip = document.getElementById('tooltip');
+
+        let scale = 0.7;
+        let offsetX = 100;
+        let offsetY = 50;
+        let isDragging = false;
+        let startX, startY;
+
+        // State definitions based on SRS functional requirements
+        const states = [
+            // Initial state
+            { id: 'start', x: 150, y: 80, label: 'System Start', type: 'start', color: '#10b981', fr: 'Initial' },
+            
+            // Authentication (RBAC from Security Requirements)
+            { id: 'login', x: 150, y: 200, label: 'User Login', actions: ['Role-based auth', 'Verify credentials'], type: 'user', color: '#4ade80', fr: 'Security' },
+            { id: 'auth_success', x: 150, y: 340, label: 'Authenticated', actions: ['Load role dashboard', 'Set session token'], type: 'user', color: '#4ade80', fr: 'Security' },
+            
+            // Table Reservation System (FR1-FR4)
+            { id: 'view_tables', x: 480, y: 200, label: 'View Available Tables', actions: ['Query by date/time/size', 'Display real-time status'], type: 'user', color: '#4ade80', fr: 'FR1, FR3' },
+            { id: 'make_reservation', x: 480, y: 340, label: 'Make Reservation', actions: ['Input customer details', 'Select table & time'], type: 'user', color: '#4ade80', fr: 'FR2' },
+            { id: 'reservation_processing', x: 480, y: 480, label: 'Processing Reservation', actions: ['Validate availability', 'Block table'], type: 'system', color: '#60a5fa', fr: 'FR3' },
+            { id: 'reservation_confirmed', x: 480, y: 620, label: 'Reservation Confirmed', actions: ['Update table status', 'Generate confirmation'], type: 'system', color: '#60a5fa', fr: 'FR3' },
+            { id: 'reservation_failed', x: 750, y: 480, label: 'Reservation Failed', actions: ['Show error message', 'Release resources'], type: 'system', color: '#60a5fa', fr: 'FR3' },
+            { id: 'modify_cancel_res', x: 750, y: 340, label: 'Modify/Cancel Reservation', actions: ['Update/remove booking', 'Free table if canceled'], type: 'user', color: '#4ade80', fr: 'FR2' },
+            
+            // Menu Management (FR5-FR8)
+            { id: 'view_menu', x: 150, y: 480, label: 'View Menu (Customer)', actions: ['Fetch current menu', 'Display categories'], type: 'user', color: '#4ade80', fr: 'FR8' },
+            { id: 'menu_crud', x: 150, y: 620, label: 'Menu CRUD (Admin)', actions: ['Add/update/remove items', 'Set prices & availability'], type: 'user', color: '#fbbf24', fr: 'FR5, FR6' },
+            { id: 'menu_update_db', x: 150, y: 760, label: 'Update Menu in DB', actions: ['Persist changes', 'Reflect real-time'], type: 'system', color: '#60a5fa', fr: 'FR7' },
+            
+            // Order Management (FR9-FR12)
+            { id: 'create_order', x: 480, y: 760, label: 'Create Order', actions: ['Staff input or customer app', 'Associate with table'], type: 'user', color: '#4ade80', fr: 'FR9, FR12' },
+            { id: 'order_placed', x: 480, y: 900, label: 'Order Placed', actions: ['Track status: placed', 'Calculate subtotal'], type: 'system', color: '#60a5fa', fr: 'FR10' },
+            { id: 'kitchen_view', x: 750, y: 760, label: 'Kitchen Interface', actions: ['Display order details', 'Allow status updates'], type: 'kitchen', color: '#f472b6', fr: 'FR11' },
+            { id: 'order_in_prep', x: 750, y: 900, label: 'Order In Preparation', actions: ['Chef updates status', 'Track progress'], type: 'kitchen', color: '#f472b6', fr: 'FR10' },
+            { id: 'order_served', x: 750, y: 1040, label: 'Order Served', actions: ['Mark as completed', 'Update table status'], type: 'system', color: '#60a5fa', fr: 'FR10' },
+            
+            // Billing and Payment (FR13-FR16)
+            { id: 'generate_bill', x: 1020, y: 760, label: 'Generate Bill', actions: ['Itemized details', 'Calculate total'], type: 'system', color: '#60a5fa', fr: 'FR13' },
+            { id: 'bill_splitting', x: 1020, y: 900, label: 'Bill Splitting (Optional)', actions: ['Support multiple payers', 'Divide amounts'], type: 'user', color: '#4ade80', fr: 'FR14' },
+            { id: 'payment_processing', x: 1020, y: 1040, label: 'Process Payment', actions: ['Cash/Card/Mobile pay', 'Integrate payment gateway'], type: 'system', color: '#60a5fa', fr: 'FR15' },
+            { id: 'payment_success', x: 1020, y: 1180, label: 'Payment Successful', actions: ['Mark table available', 'Generate receipt'], type: 'system', color: '#60a5fa', fr: 'FR16' },
+            { id: 'payment_failed', x: 1290, y: 1040, label: 'Payment Failed', actions: ['Show error', 'Retry option'], type: 'system', color: '#60a5fa', fr: 'FR15' },
+            
+            // Notification System (FR4)
+            { id: 'notify_queue', x: 1290, y: 620, label: 'Notification Queued', actions: ['Prepare email/SMS', 'Format message'], type: 'notify', color: '#fb923c', fr: 'FR4' },
+            { id: 'notify_sent', x: 1290, y: 760, label: 'Notification Sent', actions: ['Deliver to customer', 'Log delivery status'], type: 'notify', color: '#fb923c', fr: 'FR4' },
+            
+            // Reporting and Analytics (FR17-FR20)
+            { id: 'generate_reports', x: 1290, y: 1180, label: 'Generate Reports', actions: ['Sales/popular items/peaks', 'Staff performance'], type: 'system', color: '#fbbf24', fr: 'FR17, FR18' },
+            { id: 'export_reports', x: 1290, y: 1320, label: 'Export Reports', actions: ['PDF/CSV format', 'Customizable dashboards'], type: 'user', color: '#fbbf24', fr: 'FR19, FR20' },
+            
+            // Database (Central passive component)
+            { id: 'database', x: 1560, y: 700, label: 'Database', actions: ['Store: reservations, orders', 'Store: menu, payments', 'Support horizontal scaling'], type: 'db', color: '#a78bfa', width: 140, height: 120, fr: 'All FRs' },
+            
+            // End state
+            { id: 'end', x: 1020, y: 1400, label: 'Session End', type: 'end', color: '#ef4444', fr: 'Final' }
+        ];
+
+        // Transitions based on SRS event flows
+        const transitions = [
+            // Authentication flow
+            { from: 'start', to: 'login', label: 'System initialized' },
+            { from: 'login', to: 'auth_success', label: 'Valid credentials (RBAC)' },
+            { from: 'login', to: 'login', label: 'Invalid login', curve: true },
+            
+            // Navigation from authenticated state
+            { from: 'auth_success', to: 'view_tables', label: 'Customer: Reserve table' },
+            { from: 'auth_success', to: 'view_menu', label: 'Customer: View menu' },
+            { from: 'auth_success', to: 'menu_crud', label: 'Admin: Manage menu' },
+            
+            // Table Reservation flow (FR1-FR4)
+            { from: 'view_tables', to: 'make_reservation', label: 'Select table (FR1)' },
+            { from: 'make_reservation', to: 'reservation_processing', label: 'Submit reservation (FR2)' },
+            { from: 'reservation_processing', to: 'reservation_confirmed', label: 'Available (FR3)' },
+            { from: 'reservation_processing', to: 'reservation_failed', label: 'Not available' },
+            { from: 'reservation_failed', to: 'view_tables', label: 'Retry' },
+            { from: 'reservation_confirmed', to: 'notify_queue', label: 'Send confirmation (FR4)' },
+            { from: 'make_reservation', to: 'modify_cancel_res', label: 'Modify/Cancel (FR2)' },
+            { from: 'modify_cancel_res', to: 'notify_queue', label: 'Notify changes (FR4)' },
+            
+            // Menu Management flow (FR5-FR8)
+            { from: 'menu_crud', to: 'menu_update_db', label: 'Save changes (FR5, FR6)' },
+            { from: 'menu_update_db', to: 'view_menu', label: 'Real-time update (FR7)' },
+            { from: 'view_menu', to: 'create_order', label: 'Add items to order' },
+            
+            // Order Management flow (FR9-FR12)
+            { from: 'create_order', to: 'order_placed', label: 'Submit order (FR9)' },
+            { from: 'order_placed', to: 'kitchen_view', label: 'Route to kitchen (FR11)' },
+            { from: 'kitchen_view', to: 'order_in_prep', label: 'Chef starts prep (FR10)' },
+            { from: 'order_in_prep', to: 'order_served', label: 'Complete & serve (FR10)' },
+            { from: 'order_served', to: 'generate_bill', label: 'Request bill' },
+            
+            // Billing and Payment flow (FR13-FR16)
+            { from: 'generate_bill', to: 'bill_splitting', label: 'Split bill (FR14)' },
+            { from: 'bill_splitting', to: 'payment_processing', label: 'Proceed to pay' },
+            { from: 'generate_bill', to: 'payment_processing', label: 'Single payer (FR13)' },
+            { from: 'payment_processing', to: 'payment_success', label: 'Payment OK (FR15)' },
+            { from: 'payment_processing', to: 'payment_failed', label: 'Payment error' },
+            { from: 'payment_failed', to: 'payment_processing', label: 'Retry payment' },
+            { from: 'payment_success', to: 'notify_queue', label: 'Send receipt (FR16)' },
+            { from: 'payment_success', to: 'generate_reports', label: 'Update analytics (FR17)' },
+            { from: 'payment_success', to: 'end', label: 'Complete & table available (FR16)' },
+            
+            // Notification flow
+            { from: 'notify_queue', to: 'notify_sent', label: 'Deliver email/SMS (FR4)' },
+            
+            // Reporting flow (FR17-FR20)
+            { from: 'generate_reports', to: 'export_reports', label: 'Admin export (FR19)' },
+            { from: 'export_reports', to: 'end', label: 'Reports generated (FR20)' },
+            
+            // Database interactions (dashed lines for passive operations)
+            { from: 'view_tables', to: 'database', label: 'Query availability', dashed: true },
+            { from: 'reservation_confirmed', to: 'database', label: 'Save reservation', dashed: true },
+            { from: 'menu_update_db', to: 'database', label: 'Update menu', dashed: true },
+            { from: 'view_menu', to: 'database', label: 'Fetch menu', dashed: true },
+            { from: 'order_placed', to: 'database', label: 'Save order', dashed: true },
+            { from: 'payment_success', to: 'database', label: 'Record payment', dashed: true },
+            { from: 'generate_reports', to: 'database', label: 'Query analytics', dashed: true }
+        ];
+
+        function drawArrow(x1, y1, x2, y2, label, dashed = false, curve = false) {
+            ctx.save();
+            ctx.strokeStyle = dashed ? '#94a3b8' : '#334155';
+            ctx.fillStyle = '#334155';
+            ctx.lineWidth = dashed ? 1.5 : 2;
+            
+            if (dashed) {
+                ctx.setLineDash([6, 4]);
+            }
+
+            ctx.beginPath();
+            
+            if (curve) {
+                const cpx = (x1 + x2) / 2 - 60;
+                const cpy = (y1 + y2) / 2;
+                ctx.moveTo(x1, y1);
+                ctx.quadraticCurveTo(cpx, cpy, x2, y2);
+            } else {
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+            }
+            
+            ctx.stroke();
+
+            // Arrowhead
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const headLen = 12;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            // Label with better visibility
+            if (label) {
+                const mx = curve ? (x1 + x2) / 2 - 30 : (x1 + x2) / 2;
+                const my = curve ? (y1 + y2) / 2 - 10 : (y1 + y2) / 2;
+                
+                ctx.font = '11px Arial';
+                const textWidth = ctx.measureText(label).width;
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.fillRect(mx - textWidth / 2 - 4, my - 9, textWidth + 8, 18);
+                
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(mx - textWidth / 2 - 4, my - 9, textWidth + 8, 18);
+                
+                ctx.fillStyle = '#1e293b';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, mx, my + 4);
+            }
+
+            ctx.restore();
+        }
+
+        function drawState(state) {
+            const w = state.width || 110;
+            const h = state.height || (state.actions ? 70 + state.actions.length * 14 : 60);
+            const x = state.x - w / 2;
+            const y = state.y - h / 2;
+
+            ctx.save();
+            
+            // Enhanced shadow
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+            ctx.shadowBlur = 12;
+            ctx.shadowOffsetX = 3;
+            ctx.shadowOffsetY = 3;
+
+            if (state.type === 'start') {
+                ctx.beginPath();
+                ctx.arc(state.x, state.y, 25, 0, Math.PI * 2);
+                ctx.fillStyle = state.color;
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                
+                ctx.shadowColor = 'transparent';
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('▶', state.x, state.y + 5);
+            } else if (state.type === 'end') {
+                ctx.beginPath();
+                ctx.arc(state.x, state.y, 25, 0, Math.PI * 2);
+                ctx.fillStyle = state.color;
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                
+                ctx.shadowColor = 'transparent';
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('■', state.x, state.y + 6);
+            } else {
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, 12);
+                ctx.fillStyle = state.color;
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.shadowColor = 'transparent';
+                
+                // Title
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                const words = state.label.split(' ');
+                let line = '';
+                let lineY = state.y - h / 2 + 18;
+                
+                words.forEach((word, i) => {
+                    const testLine = line + word + ' ';
+                    if (ctx.measureText(testLine).width > w - 10 && i > 0) {
+                        ctx.fillText(line, state.x, lineY);
+                        line = word + ' ';
+                        lineY += 14;
+                    } else {
+                        line = testLine;
+                    }
+                });
+                ctx.fillText(line, state.x, lineY);
+
+                // Actions
+                if (state.actions) {
+                    ctx.font = '10px Arial';
+                    ctx.fillStyle = '#334155';
+                    let actionY = lineY + 12;
+                    state.actions.forEach(action => {
+                        ctx.fillText(`⚡ ${action}`, state.x, actionY);
+                        actionY += 13;
+                    });
+                }
+                
+                // FR reference
+                if (state.fr) {
+                    ctx.font = 'italic 9px Arial';
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillText(`[${state.fr}]`, state.x, state.y + h / 2 - 8);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function drawDiagram() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(offsetX, offsetY);
+            ctx.scale(scale, scale);
+
+            // Draw transitions first
+            transitions.forEach(t => {
+                const from = states.find(s => s.id === t.from);
+                const to = states.find(s => s.id === t.to);
+                if (from && to) {
+                    drawArrow(from.x, from.y, to.x, to.y, t.label, t.dashed, t.curve);
+                }
+            });
+
+            // Draw states on top
+            states.forEach(state => drawState(state));
+
+            ctx.restore();
+        }
+
+        // Event handlers
+        canvas.addEventListener('mousedown', e => {
+            isDragging = true;
+            startX = e.clientX - offsetX;
+            startY = e.clientY - offsetY;
+        });
+
+        canvas.addEventListener('mousemove', e => {
+            if (isDragging) {
+                offsetX = e.clientX - startX;
+                offsetY = e.clientY - startY;
+                drawDiagram();
+            }
+
+            // Enhanced tooltip
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left - offsetX) / scale;
+            const y = (e.clientY - rect.top - offsetY) / scale;
+
+            let hoveredState = null;
+            for (const state of states) {
+                const w = state.width || 110;
+                const h = state.height || (state.actions ? 70 + state.actions.length * 14 : 60);
+                if (x > state.x - w/2 && x < state.x + w/2 && y > state.y - h/2 && y < state.y + h/2) {
+                    hoveredState = state;
+                    break;
+                }
+            }
+
+            if (hoveredState && (hoveredState.actions || hoveredState.fr)) {
+                tooltip.style.display = 'block';
+                tooltip.style.left = e.clientX + 15 + 'px';
+                tooltip.style.top = e.clientY + 15 + 'px';
+                
+                let content = `<strong>${hoveredState.label}</strong>`;
+                if (hoveredState.actions) {
+                    content += '<br>' + hoveredState.actions.map(a => '⚡ ' + a).join('<br>');
+                }
+                if (hoveredState.fr) {
+                    content += `<br><br><em style="color: #93c5fd;">Requirement: ${hoveredState.fr}</em>`;
+                }
+                tooltip.innerHTML = content;
+            } else {
+                tooltip.style.display = 'none';
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => isDragging = false);
+        canvas.addEventListener('mouseleave', () => {
+            isDragging = false;
+            tooltip.style.display = 'none';
+        });
+
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? 0.9 : 1.1;
+            scale *= delta;
+            scale = Math.max(0.2, Math.min(scale, 2));
+            drawDiagram();
+        });
+
+        function zoomIn() {
+            scale *= 1.2;
+            scale = Math.min(scale, 2);
+            drawDiagram();
+        }
+
+        function zoomOut() {
+            scale *= 0.8;
+            scale = Math.max(scale, 0.2);
+            drawDiagram();
+        }
+
+        function resetView() {
+            scale = 0.7;
+            offsetX = 100;
+            offsetY = 50;
+            drawDiagram();
+        }
+
+        // Initialize canvas
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+        
+        window.addEventListener('resize', () => {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            drawDiagram();
+        });
+
+        // Initial draw
+        drawDiagram();
+    </script>
+</body>
+</html>
